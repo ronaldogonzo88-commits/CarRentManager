@@ -2,16 +2,21 @@ namespace CarRentManager
 {
     internal static class Program
     {
-        /// <summary>
-        ///  The main entry point for the application.
-        /// </summary>
+        //main entry point for the app
         [STAThread]
         static void Main()
         {
-            // To customize application configuration such as set high DPI settings or default font,
-            // see https://aka.ms/applicationconfiguration.
+            //configure the windows form app
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1());
+            //show login form before opening the main
+            using (loginForm login = new loginForm())
+            {
+                //open form1 only after a successful login
+                if (login.ShowDialog() == DialogResult.OK)
+                {
+                    Application.Run(new Form1());
+                }
+            }
         }
     }
 }
