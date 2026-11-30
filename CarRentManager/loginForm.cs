@@ -119,11 +119,11 @@ namespace CarRentManager
                     lblMessage.Text = "Staff account created";
                 }
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
                 //display a friendly message if the DB conncetion fails
-                //lblMessage.Text = "DB Error: " + ex.Message;
-                MessageBox.Show(ex.ToString());
+                MessageBox.Show("Unable to connect to the databse. Please start MySQL and try again");
+               
             }
         }
 
@@ -179,11 +179,11 @@ namespace CarRentManager
                     }
                 }
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
                 //DB errors should not count s failed login attempts
-                //lblMessage.Text = "DB Error: " + ex.Message;
-                MessageBox.Show(ex.ToString());
+                MessageBox.Show("Unable to connect to the databse. Please start MySQL and try again");
+
             }
         }
     }

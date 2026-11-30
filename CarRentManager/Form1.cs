@@ -105,9 +105,9 @@ namespace CarRentManager
                 }
                 return true;
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
-                MessageBox.Show("Could not save car to database: " + ex.Message);
+                MessageBox.Show("Could not save car to database. Please try again.");
                 return false;
             }
         }
@@ -132,9 +132,9 @@ namespace CarRentManager
                 }
                 return true;
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
-                MessageBox.Show("Could not save rental: " + ex.Message);
+                MessageBox.Show("Unable to save the car. Please check your database connection and try again.");
                 return false;
             }
         }
@@ -157,9 +157,9 @@ namespace CarRentManager
                 }
                 return true;
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
-                MessageBox.Show("Could not update car status: " + ex.Message);
+                MessageBox.Show("Could not update car status. Please try again.");
                 return false;
             }
         }
@@ -184,95 +184,105 @@ namespace CarRentManager
                 }
                 return true;
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
-                MessageBox.Show("Could not update rental: " + ex.Message);
+                MessageBox.Show("Unable to update car status. Please check your database connection and try again.");
                 return false;
             }
         }
 
         private void btnAddCar_Click(object sender, EventArgs e)
         {
-            //check that the a car category has been selected
-            if (cboCategory.SelectedIndex == -1)
+            //protect the btn add car operation from unexpected errors
+            try
             {
-                MessageBox.Show("Please select a car category.");
-                return;
-            }
-            //Validate the car registration plate
-            if (!IsValidPlate(txtPlate.Text))
-            {
-                lblOutput.Text = "Invalid plate. Must be exactly 6 letters or numbers.";
-                return;
-            }
-
-            //Check that the car model is not empty
-            if (string.IsNullOrWhiteSpace(txtModel.Text))
-            {
-                lblOutput.Text = "Car model cannot be empty.";
-                return;
-            }
-
-            //Validate the daily rate is number above zero
-            decimal rate;
-            if (!decimal.TryParse(txtDailyRate.Text, out rate) || rate <= 0)
-            {
-                lblOutput.Text = "Invalid daily rate.";
-                return;
-            }
-
-            //Display message when all details are valid
-            lblOutput.Text = "Details are valid.";
-
-            //Convert the registration plate to capital letters
-            string plate = txtPlate.Text.ToUpper();
-
-            //Check wheather car already exists
-            foreach (Car car in cars)
-            {
-                if (car.Plate == plate)
+                //check that the a car category has been selected
+                if (cboCategory.SelectedIndex == -1)
                 {
-                    lblOutput.Text = "A car with that plate already exist";
+                    MessageBox.Show("Please select a car category.");
                     return;
                 }
-            }
-
-            //Create a car based on category
-            Car car1;
-            switch (cboCategory.Text)
-            {
-                case "Economy":
-                    car1 = new Economy(plate, txtModel.Text, rate);
-                    break;
-                case "SUV":
-                    car1 = new SUV(plate, txtModel.Text, rate);
-                    break;
-                case "Luxury":
-                    car1 = new Luxury(plate, txtModel.Text, rate);
-                    break;
-                default:
-                    lblOutput.Text = "Invalid car category.";
+                //Validate the car registration plate
+                if (!IsValidPlate(txtPlate.Text))
+                {
+                    lblOutput.Text = "Invalid plate. Must be exactly 6 letters or numbers.";
                     return;
+                }
+
+                //Check that the car model is not empty
+                if (string.IsNullOrWhiteSpace(txtModel.Text))
+                {
+                    lblOutput.Text = "Car model cannot be empty.";
+                    return;
+                }
+
+                //Validate the daily rate is number above zero
+                decimal rate;
+                if (!decimal.TryParse(txtDailyRate.Text, out rate) || rate <= 0)
+                {
+                    lblOutput.Text = "Invalid daily rate.";
+                    return;
+                }
+
+                //Display message when all details are valid
+                lblOutput.Text = "Details are valid.";
+
+                //Convert the registration plate to capital letters
+                string plate = txtPlate.Text.ToUpper();
+
+                //Check wheather car already exists
+                foreach (Car car in cars)
+                {
+                    if (car.Plate == plate)
+                    {
+                        lblOutput.Text = "A car with that plate already exist";
+                        return;
+                    }
+                }
+
+                //Create a car based on category
+                Car car1;
+                switch (cboCategory.Text)
+                {
+                    case "Economy":
+                        car1 = new Economy(plate, txtModel.Text, rate);
+                        break;
+                    case "SUV":
+                        car1 = new SUV(plate, txtModel.Text, rate);
+                        break;
+                    case "Luxury":
+                        car1 = new Luxury(plate, txtModel.Text, rate);
+                        break;
+                    default:
+                        lblOutput.Text = "Invalid car category.";
+                        return;
+                }
+
+                //save the car to the database first
+                if (!InsertCars(car1))
+                {
+                    return;
+                }
+                //add the car to the list after saving
+                cars.Add(car1);
+
+                //Refresh the car list adding
+                RefreshingCarList();
+
+                //Clear all input boxes
+                txtPlate.Clear();
+                txtModel.Clear();
+                txtDailyRate.Clear();
+
+                //Daily success msg
+                lblOutput.Text = "Car added";
             }
 
-            //save the car to the database first
-            if (!InsertCars(car1))
+            catch (Exception)
             {
-                return;
+                //display msg
+                MessageBox.Show("An unexpected erroe occurred while adding the car. Please try again.");
             }
-            //add the car to the list after saving
-            cars.Add(car1);
-
-            //Refresh the car list adding
-            RefreshingCarList();
-
-            //Clear all input boxes
-            txtPlate.Clear();
-            txtModel.Clear();
-            txtDailyRate.Clear();
-
-            //Daily success msg
-            lblOutput.Text = "Car added";
         }
 
         //Refreshing the car list display on the form
@@ -353,9 +363,9 @@ namespace CarRentManager
                     }
                 }
             }
-            catch (MySqlException ex)
+            catch (MySqlException)
             {
-                MessageBox.Show("Could not connect to the database. Is MySQL running " + ex.Message);
+                MessageBox.Show("Unabale to load cars. Please check your database connection and try again.");
             }
         }
 
@@ -401,9 +411,9 @@ namespace CarRentManager
                     }
                 }
             }
-        catch (MySqlException ex)
+        catch (MySqlException)
             {
-            MessageBox.Show("Could not load rentals. Is MySQL running? " + ex.Message);
+            MessageBox.Show("Unable to load rentals. Please check your database connection and try again.");
             }
         }
         //find a car using its plate
@@ -421,218 +431,246 @@ namespace CarRentManager
 
         private void btnRent_Click(object sender, EventArgs e)
         {
-            //Check if car has been selected
-            if (lstCars.SelectedIndex == -1)
+            try
             {
-                lblOutput.Text = "Please select a car";
-                return;
+                //Check if car has been selected
+                if (lstCars.SelectedIndex == -1)
+                {
+                    lblOutput.Text = "Please select a car";
+                    return;
+                }
+                //Get selected car from the car list
+                Car selectedCar = cars[lstCars.SelectedIndex];
+                //Check if the selected car is already rented
+                if (selectedCar.IsRented)
+                {
+                    lblOutput.Text = "This car is already rented";
+                    return;
+                }
+                //Check if the customer name is empty
+                if (txtCustomerName.Text == "")
+                {
+                    lblOutput.Text = "Please customer name";
+                    return;
+                }
+                //check if the phone number is valid
+                if (!IsValidPhone(txtPhoneNumber.Text))
+                {
+                    lblOutput.Text = "Please enter a valid phone number";
+                    return;
+                }
+                //check that the return date is not before the rent date
+                if (dtpReturnDate.Value.Date < dptRentDate.Value.Date)
+                {
+                    lblOutput.Text = "Return date cannot be before the rent date.";
+                    return;
+                }
+                //Create  a rental using the selected rent date
+                Rental rental = new Rental(selectedCar.Plate, txtCustomerName.Text, txtPhoneNumber.Text, dptRentDate.Value.Date);
+                //save rental to the database first
+                if (!InsertRental(rental))
+                {
+                    return;
+                }
+                //update the cars status in the DB
+                if (!UpdateCarRented(selectedCar.Plate, true))
+                {
+                    return;
+                }
+                //Add the rental record to the rentals list after saving succeeds
+                rentals.Add(rental);
+                RefreshHistory();
+                //UPDATE THE CARS STATUS IN THE PROGRAM
+                selectedCar.IsRented = true;
+                //Refresh the car list to show update status
+                RefreshingCarList();
+                //Clear the customer name and phone number textboxes
+                txtCustomerName.Clear();
+                txtPhoneNumber.Clear();
+                //Display a success message
+                lblOutput.Text = selectedCar.Plate + "rented to " + rental.CustomerName + " on" + rental.RentDate.ToString("yyyy-MM-dd");
             }
-            //Get selected car from the car list
-            Car selectedCar = cars[lstCars.SelectedIndex];
-            //Check if the selected car is already rented
-            if (selectedCar.IsRented)
+            catch (Exception)
             {
-                lblOutput.Text = "This car is already rented";
-                return;
+                MessageBox.Show("An unexpected error occured while rentig the car. Please try again.");
             }
-            //Check if the customer name is empty
-            if (txtCustomerName.Text == "")
-            {
-                lblOutput.Text = "Please customer name";
-                return;
-            }
-            //check if the phone number is valid
-            if (!IsValidPhone(txtPhoneNumber.Text))
-            {
-                lblOutput.Text = "Please enter a valid phone number";
-                return;
-            }
-            //check that the return date is not before the rent date
-            if (dtpReturnDate.Value.Date < dptRentDate.Value.Date)
-            {
-                lblOutput.Text = "Return date cannot be before the rent date.";
-                return;
-            }
-            //Create  a rental using the selected rent date
-            Rental rental = new Rental(selectedCar.Plate, txtCustomerName.Text, txtPhoneNumber.Text, dptRentDate.Value.Date);
-            //save rental to the database first
-            if (!InsertRental(rental))
-            {
-                return;
-            }
-            //Add the rental record to the rentals list after saving succeeds
-            rentals.Add(rental);
-            RefreshHistory();
-            //update the cars status in the DB
-            if (!UpdateCarRented(selectedCar.Plate, true))
-            {
-                return;
-            }
-            //UPDATE THE CARS STATUS IN THE PROGRAM
-            selectedCar.IsRented = true;
-            //Refresh the car list to show update status
-            RefreshingCarList();
-            //Clear the customer name and phone number textboxes
-            txtCustomerName.Clear();
-            txtPhoneNumber.Clear();
-            //Display a success message
-            lblOutput.Text = selectedCar.Plate + "rented to " + rental.CustomerName + " on" + rental.RentDate.ToString("yyyy-MM-dd");
         }
 
         private void btnReturn_Click(object sender, EventArgs e)
         {
-            //checks if car has been selected 
-            if (lstCars.SelectedIndex == -1)
+            try
             {
-                lblOutput.Text = "Please select a car";
-                return;
-            }
-            //get the selected car from the cars list
-            Car selectedCar = cars[lstCars.SelectedIndex];
-            //Check if the car is currently rented
-            if (!selectedCar.IsRented)
-            {
-                lblOutput.Text = "This car is not currently rented";
-                return;
-            }
-            //find the active rental record
-            Rental activeRental = null;
-            foreach (Rental rental in rentals)
-            {
-                if (rental.Plate == selectedCar.Plate && !rental.IsReturned)
+                //checks if car has been selected 
+                if (lstCars.SelectedIndex == -1)
                 {
-                    activeRental = rental;
-                    break;
+                    lblOutput.Text = "Please select a car";
+                    return;
                 }
-            }
-            //check if an active rental recoed was found
-            if (activeRental == null)
-            {
-                lblOutput.Text = "No active rental record found";
-                return;
-            }
-            //mark rental as returned using todays date
-            if (dtpReturnDate.Value.Date < activeRental.RentDate.Date)
-            {
-                lblOutput.Text = "Return date cannot br before rent date.";
-                return;
-            }
-            int days = (dtpReturnDate.Value.Date - activeRental.RentDate.Date).Days;
-            if (days < 1)
-            {
-                days = 1;
-            }
-            decimal finalCost = selectedCar.CalculateTotal(days);
-            activeRental.MarkReturned(dtpReturnDate.Value, days, finalCost);
+                //get the selected car from the cars list
+                Car selectedCar = cars[lstCars.SelectedIndex];
+                //Check if the car is currently rented
+                if (!selectedCar.IsRented)
+                {
+                    lblOutput.Text = "This car is not currently rented";
+                    return;
+                }
+                //find the active rental record
+                Rental? activeRental = null ;
+                foreach (Rental rental in rentals)
+                {
+                    if (rental.Plate == selectedCar.Plate && !rental.IsReturned)
+                    {
+                        activeRental = rental;
+                        break;
+                    }
+                }
+                //check if an active rental recoed was found
+                if (activeRental == null)
+                {
+                    lblOutput.Text = "No active rental record found";
+                    return;
+                }
+                //mark rental as returned using todays date
+                if (dtpReturnDate.Value.Date < activeRental.RentDate.Date)
+                {
+                    lblOutput.Text = "Return date cannot br before rent date.";
+                    return;
+                }
+                int days = (dtpReturnDate.Value.Date - activeRental.RentDate.Date).Days;
+                if (days < 1)
+                {
+                    days = 1;
+                }
+                decimal finalCost = selectedCar.CalculateTotal(days);
+                activeRental.MarkReturned(dtpReturnDate.Value, days, finalCost);
 
-            //save returned details and update availabilityin DB
-            if (!UpdateRentalReturned(activeRental) || !UpdateCarRented(selectedCar.Plate, false))
-            {
-                return;
+                //save returned details and update availabilityin DB
+                if (!UpdateRentalReturned(activeRental) || !UpdateCarRented(selectedCar.Plate, false))
+                {
+                    return;
+                }
+                //change the car status to availabe
+                selectedCar.IsRented = false;
+                //refresh the car list to show the updated status
+                RefreshingCarList();
+                RefreshHistory();
+                //Display the return confirmation
+                lblOutput.Text = $"{selectedCar.Plate} returned. {activeRental.Days} days, total ${activeRental.TotalCost:F2}";
             }
-            //change the car status to availabe
-            selectedCar.IsRented = false;
-            //refresh the car list to show the updated status
-            RefreshingCarList();
-            RefreshHistory();
-            //Display the return confirmation
-            lblOutput.Text = $"{selectedCar.Plate} returned. {activeRental.Days} days, total ${activeRental.TotalCost:F2}";
+            catch (Exception)
+            {
+                MessageBox.Show("An unexpected error occured while returning the car. Please try again.");
+            }
         }
 
         private void btnSearch_Click(object sender, EventArgs e)
         {
-            //check if search button is empty
-            if (txtSearch.Text.Trim() == "")
+            try
             {
-                lblOutput.Text = "Please enter something to search";
-                return;
-            }
-            //get search text and convert it to lowercase
-            string searchText = txtSearch.Text.Trim().ToLower();
-            //clear previous search
-            lstResults.Items.Clear();
-            //going thru every car in list
-            foreach (Car car in cars)
-            {
-                //check if the plate or model contains the search text
-                if (car.Plate.ToLower().Contains(searchText) || car.Model.ToLower().Contains(searchText))
+                //check if search button is empty
+                if (txtSearch.Text.Trim() == "")
                 {
-                    lstResults.Items.Add(FormatCarLine(car));
+                    lblOutput.Text = "Please enter something to search";
+                    return;
+                }
+                //get search text and convert it to lowercase
+                string searchText = txtSearch.Text.Trim().ToLower();
+                //clear previous search
+                lstResults.Items.Clear();
+                //going thru every car in list
+                foreach (Car car in cars)
+                {
+                    //check if the plate or model contains the search text
+                    if (car.Plate.ToLower().Contains(searchText) || car.Model.ToLower().Contains(searchText))
+                    {
+                        lstResults.Items.Add(FormatCarLine(car));
+                    }
+                }
+                //check if any cars matched the search 
+                if (lstResults.Items.Count == 0)
+                {
+                    lstResults.Items.Add("No cars found");
                 }
             }
-            //check if any cars matched the search 
-            if (lstResults.Items.Count == 0)
+            catch (Exception)
             {
-                lstResults.Items.Add("No cars found");
+                MessageBox.Show("An unexpected error occured while searching. Please try again.");
             }
         }
 
         private void btnReport_Click(object sender, EventArgs e)
         {
-            //count totan num of cars
-            int totalCars = cars.Count;
-            //start the availabe and return rented counts at zero
-            int availableCars = 0;
-            int rentedCars = 0;
-            //go thru every car and check its status
-            foreach (Car car in cars)
+            try
             {
-                if (car.IsRented)
+                //count totan num of cars
+                int totalCars = cars.Count;
+                //start the availabe and return rented counts at zero
+                int availableCars = 0;
+                int rentedCars = 0;
+                //go thru every car and check its status
+                foreach (Car car in cars)
                 {
-                    rentedCars++;
-                }
-                else
-                {
-                    availableCars++;
-                }
-            }
-            //store total income for each car category
-            decimal totalIncome = 0m;
-            decimal economyIncome = 0m;
-            decimal suvIncome = 0;
-            decimal luxuryIncome = 0m;
-
-            //Go thru every rental in rental history
-            foreach (Rental rental in rentals)
-            {
-                //store the total income and income for each car category history
-                if (rental.IsReturned)
-                {
-                    //find the car connected to this rental
-                    Car? car = FindCar(rental.Plate);
-                    //make sure the car was found
-                    if (car != null)
+                    if (car.IsRented)
                     {
-                        //add this rental cost to the total income
-                        totalIncome += rental.TotalCost;
-                        //check the car category and add income to the correct category
-                        string category = car.GetCategory();
-                        if (category == "Economy")
+                        rentedCars++;
+                    }
+                    else
+                    {
+                        availableCars++;
+                    }
+                }
+                //store total income for each car category
+                decimal totalIncome = 0m;
+                decimal economyIncome = 0m;
+                decimal suvIncome = 0;
+                decimal luxuryIncome = 0m;
+
+                //Go thru every rental in rental history
+                foreach (Rental rental in rentals)
+                {
+                    //store the total income and income for each car category history
+                    if (rental.IsReturned)
+                    {
+                        //find the car connected to this rental
+                        Car? car = FindCar(rental.Plate);
+                        //make sure the car was found
+                        if (car != null)
                         {
-                            economyIncome += rental.TotalCost;
-                        }
-                        else if (category == "SUV")
-                        {
-                            suvIncome += rental.TotalCost;
-                        }
-                        else if (category == "Luxury")
-                        {
-                            luxuryIncome += rental.TotalCost;
+                            //add this rental cost to the total income
+                            totalIncome += rental.TotalCost;
+                            //check the car category and add income to the correct category
+                            string category = car.GetCategory();
+                            if (category == "Economy")
+                            {
+                                economyIncome += rental.TotalCost;
+                            }
+                            else if (category == "SUV")
+                            {
+                                suvIncome += rental.TotalCost;
+                            }
+                            else if (category == "Luxury")
+                            {
+                                luxuryIncome += rental.TotalCost;
+                            }
                         }
                     }
                 }
+                //clearany previous report
+                lstReport.Items.Clear();
+                //display the car counts
+                lstReport.Items.Add("Total cars: " + totalCars);
+                lstReport.Items.Add("Available cars: " + availableCars);
+                lstReport.Items.Add("Rented cars: " + rentedCars);
+                //display the income figures
+                lstReport.Items.Add("Total income: $" + totalIncome.ToString("F2"));
+                lstReport.Items.Add("Economy income: $" + economyIncome.ToString("F2"));
+                lstReport.Items.Add("SUV income: $" + suvIncome.ToString("F2"));
+                lstReport.Items.Add("Luxury income: $" + luxuryIncome.ToString("F2"));
             }
-            //clearany previous report
-            lstReport.Items.Clear();
-            //display the car counts
-            lstReport.Items.Add("Total cars: " + totalCars);
-            lstReport.Items.Add("Available cars: " + availableCars);
-            lstReport.Items.Add("Rented cars: " + rentedCars);
-            //display the income figures
-            lstReport.Items.Add("Total income: $" + totalIncome.ToString("F2"));
-            lstReport.Items.Add("Economy income: $" + economyIncome.ToString("F2"));
-            lstReport.Items.Add("SUV income: $" + suvIncome.ToString("F2"));
-            lstReport.Items.Add("Luxury income: $" + luxuryIncome.ToString("F2"));
+            catch (Exception)
+            {
+                MessageBox.Show("An unexpected error occured while generating the report. Please try again.");
+            }
         }
-    }
+        }
 }
